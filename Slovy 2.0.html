@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slovy 2.0</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%233fb8a8'/%3E%3Cpolygon points='38,26 38,74 76,50' fill='%230d0f14'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --panel: #161a22;
+    --line: #242a36;
+    --accent: #3fb8a8;
+    --accent-soft: #1b3a38;
+    --text: #e6e9ef;
+    --muted: #8a93a6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    zoom: 1.25;
+    width: calc(100vw / 1.25);
+    height: calc(100vh / 1.25);
+    margin: 0;
+    font-family: sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  header .title { font-weight: 700; margin-right: auto; font-size: 15px; color: var(--accent); letter-spacing: .5px; }
+  button, label.btn {
+    background: #222836; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+    user-select: none; font-family: inherit;
+  }
+  button:hover, label.btn:hover { border-color: var(--accent); }
+  button.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  button.flag { padding: 4px 8px; font-size: 16px; line-height: 1; }
+  button.flag.on { background: var(--accent-soft); }
+  button:disabled { opacity: .4; cursor: default; }
+  label.btn input { display: none; }
+  select {
+    background: #222836; color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 8px; font-size: 13px; font-family: inherit;
+  }
+  main { flex: 1; display: flex; min-height: 0; }
+  #stage { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; background: #000; }
+  video { width: 100%; flex: 1; min-height: 0; background: #000; outline: none; }
+  video { --sub-size: 20px; }
+  video::cue { font-size: var(--sub-size); line-height: 1.35; }
+  #placeholder {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px;
+    color: var(--muted); text-align: center; padding: 20px; pointer-events: none;
+  }
+  #placeholder.hidden { display: none; }
+  #placeholder .big { font-size: 20px; color: var(--text); }
+  #error {
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%);
+    background: #7a1d1d; padding: 8px 14px; border-radius: 6px;
+    font-size: 13px; display: none; max-width: 90%;
+  }
+  #overlay {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: rgba(0,0,0,.6); padding: 10px 18px; border-radius: 8px;
+    font-size: 22px; opacity: 0; transition: opacity .3s; pointer-events: none;
+  }
+  #overlay.show { opacity: 1; }
+
+  aside {
+    width: 300px; background: var(--panel); border-left: 1px solid var(--line);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  aside.hidden { display: none; }
+  aside h2 {
+    font-size: 13px; margin: 0; padding: 10px 12px; color: var(--muted);
+    border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center;
+  }
+  #playlist { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+  #playlist li {
+    padding: 9px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--line);
+    display: flex; gap: 8px; align-items: center;
+  }
+  #playlist li:hover { background: #1d2330; }
+  #playlist li.active { background: var(--accent-soft); color: var(--accent); }
+  #playlist li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #playlist li .rm { color: var(--muted); padding: 0 4px; border: none; background: none; font-size: 16px; line-height: 1; }
+  #playlist li .rm:hover { color: #ff6b6b; background: none; border: none; }
+  #playlist .empty { padding: 14px; color: var(--muted); font-size: 13px; }
+  #resumeInfo { font-size: 12px; color: var(--muted); padding: 8px 12px; border-top: 1px solid var(--line); }
+
+  #controls {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    background: var(--panel); border-top: 1px solid var(--line);
+  }
+  #controls button { min-width: 38px; }
+  #seek { flex: 1; min-width: 120px; accent-color: var(--accent); cursor: pointer; margin: 0 4px; }
+  #timeText {
+    font-size: 12px; color: var(--muted); white-space: nowrap;
+    font-variant-numeric: tabular-nums; min-width: 96px; text-align: center;
+  }
+  footer { font-size: 12px; color: var(--muted); padding: 6px 12px; background: var(--panel); border-top: 1px solid var(--line); }
+  kbd { background: #222836; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-family: inherit; }
+
+  /* หน้าต่าง About */
+  #aboutModal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    display: none; align-items: center; justify-content: center; z-index: 100;
+  }
+  #aboutModal.show { display: flex; }
+  .aboutBox {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 24px 28px; width: 340px; text-align: center; position: relative;
+  }
+  .aboutBox .logo {
+    width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 14px;
+    background: var(--accent); display: flex; align-items: center; justify-content: center;
+  }
+  .aboutBox .logo span {
+    width: 0; height: 0; border-left: 22px solid var(--bg);
+    border-top: 14px solid transparent; border-bottom: 14px solid transparent; margin-left: 6px;
+  }
+  .aboutBox h3 { margin: 0; font-size: 22px; color: var(--accent); letter-spacing: 1px; }
+  .aboutBox .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .aboutBox .row { margin-top: 14px; font-size: 13px; line-height: 1.7; }
+  .aboutBox .row b { color: var(--text); }
+  .aboutBox .close { position: absolute; top: 8px; right: 8px; padding: 2px 8px; }
+
+  @media (max-width: 760px) {
+    main { flex-direction: column; }
+    aside { width: 100%; height: 35%; border-left: none; border-top: 1px solid var(--line); }
+    aside.hidden { display: none; }
+    #timeText { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="title">Slovy</span>
+  <button class="flag" id="langTh" title="ภาษาไทย">🇹🇭</button>
+  <button class="flag" id="langEn" title="English">🇬🇧</button>
+  <label class="btn" id="lblOpen"><span data-i18n="open">📂 เปิดไฟล์</span><input type="file" id="fileInput" accept="video/*" multiple></label>
+  <label class="btn" id="lblSub" title="SRT / ASS / VTT"><span data-i18n="loadSub">💬 โหลดซับ</span><input type="file" id="subInput" accept=".srt,.ass,.ssa,.vtt"></label>
+  <button id="ccBtn" disabled>CC</button>
+  <select id="speedSel" title="[ / ]">
+    <option value="0.5">0.5x</option>
+    <option value="0.75">0.75x</option>
+    <option value="1" selected>1x</option>
+    <option value="1.25">1.25x</option>
+    <option value="1.5">1.5x</option>
+    <option value="2">2x</option>
+    <option value="2.5">2.5x</option>
+  </select>
+  <button id="listBtn" data-i18n-title="listTitle">📋</button>
+  <button id="aboutBtn" data-i18n-title="aboutTitle">ℹ️</button>
+</header>
+
+<main>
+  <div id="stage">
+    <video id="video" playsinline></video>
+    <div id="placeholder">
+      <div class="big" data-i18n="dropBig">ลากไฟล์วิดีโอมาวางตรงนี้ได้เลย</div>
+      <div data-i18n="dropSmall">หรือกดปุ่ม "เปิดไฟล์" ด้านบน</div>
+    </div>
+    <div id="error"></div>
+    <div id="overlay"></div>
+  </div>
+
+  <aside id="sidebar" class="hidden">
+    <h2>
+      <span data-i18n="playlist">เพลย์ลิสต์</span>
+      <button id="clearBtn" style="padding:2px 8px;font-size:12px" data-i18n="clear">ล้าง</button>
+    </h2>
+    <ul id="playlist"></ul>
+    <div id="resumeInfo"></div>
+  </aside>
+</main>
+
+<div id="controls">
+  <button id="prevBtn" data-i18n-title="prevTitle">⏮</button>
+  <button id="playBtn" data-i18n-title="playTitle">▶</button>
+  <button id="nextBtn" data-i18n-title="nextTitle">⏭</button>
+  <input type="range" id="seek" min="0" max="1000" value="0" step="1" data-i18n-title="seekTitle">
+  <span id="timeText">0:00 / 0:00</span>
+  <button id="pipBtn" title="PiP (P)">PiP</button>
+  <button id="fsBtn" data-i18n-title="fsTitle">⛶</button>
+</div>
+
+<footer>
+  <kbd>Space</kbd> <span data-i18n="k_play">เล่น/หยุด</span> ·
+  <kbd>←</kbd><kbd>→</kbd> <span data-i18n="k_seek">ข้าม 5 วิ (Shift = 30 วิ)</span> ·
+  <kbd>↑</kbd><kbd>↓</kbd> <span data-i18n="k_vol">เสียง</span> ·
+  <kbd>M</kbd> <span data-i18n="k_mute">ปิดเสียง</span> ·
+  <kbd>F</kbd> <span data-i18n="k_fs">เต็มจอ</span> ·
+  <kbd>P</kbd> PiP ·
+  <kbd>N</kbd>/<kbd>B</kbd> <span data-i18n="k_nav">ถัดไป/ก่อนหน้า</span> ·
+  <kbd>[</kbd><kbd>]</kbd> <span data-i18n="k_speed">ความเร็ว</span> ·
+  <kbd>L</kbd> <span data-i18n="k_list">เพลย์ลิสต์</span> ·
+  <kbd>C</kbd> <span data-i18n="k_sub">ซับ</span>
+</footer>
+
+<div id="aboutModal">
+  <div class="aboutBox">
+    <button class="close" id="aboutClose">✕</button>
+    <div class="logo"><span></span></div>
+    <h3>Slovy</h3>
+    <div class="sub" data-i18n="fullName">Simple Local Video Player</div>
+    <div class="row"><b data-i18n="aboutVersion">เวอร์ชัน</b> 2.0</div>
+    <div class="row"><b data-i18n="aboutDate">วันที่</b> <span id="aboutDate"></span></div>
+    <div class="row"><b data-i18n="aboutCredit">เครดิต</b><br><span id="aboutCredit"></span></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- ข้อความหลายภาษา ----------
+  const I18N = {
+    th: {
+      open: '📂 เปิดไฟล์', loadSub: '💬 โหลดซับ', playlist: 'เพลย์ลิสต์', clear: 'ล้าง',
+      listTitle: 'เปิด/ปิดเพลย์ลิสต์ (L)', aboutTitle: 'เกี่ยวกับโปรแกรม',
+      prevTitle: 'ก่อนหน้า (B)', playTitle: 'เล่น/หยุด (Space)', nextTitle: 'ถัดไป (N)',
+      seekTitle: 'ลากเพื่อข้ามตำแหน่ง', fsTitle: 'เต็มจอ (F)',
+      dropBig: 'ลากไฟล์วิดีโอมาวางตรงนี้ได้เลย', dropSmall: 'หรือกดปุ่ม "เปิดไฟล์" ด้านบน',
+      k_play: 'เล่น/หยุด', k_seek: 'ข้าม 5 วิ (Shift = 30 วิ)', k_vol: 'เสียง', k_mute: 'ปิดเสียง',
+      k_fs: 'เต็มจอ', k_nav: 'ถัดไป/ก่อนหน้า', k_speed: 'ความเร็ว', k_list: 'เพลย์ลิสต์', k_sub: 'ซับ',
+      fullName: 'Simple Local Video Player', aboutVersion: 'เวอร์ชัน', aboutDate: 'วันที่', aboutCredit: 'เครดิต',
+      credit: 'สตาร์หลอดโฟร์เค และ กวี', empty: 'ยังไม่มีไฟล์ในเพลย์ลิสต์', removeTitle: 'เอาออกจากลิสต์',
+      resume: 'ทำต่อจาก', duration: 'ความยาว', subLoaded: 'โหลดซับ {n} บรรทัด', subFail: 'โหลดซับไม่สำเร็จ',
+      subParse: 'อ่านซับไม่ได้', subNone: 'ยังไม่ได้โหลดซับ', subOn: 'เปิดซับ', subOff: 'ปิดซับ',
+      pipFail: 'PiP ใช้ไม่ได้', plOn: 'แสดงเพลย์ลิสต์', plOff: 'ซ่อนเพลย์ลิสต์', pipOn: 'PiP', pipOff: 'ออกจาก PiP',
+      errCodec: 'เบราว์เซอร์นี้ไม่รองรับ codec ของไฟล์ (ลองแปลงเป็น MP4 H.264 หรือลองเบราว์เซอร์อื่น เช่น Chrome/Edge)',
+      errDecode: 'ถอดรหัสวิดีโอไม่สำเร็จ ไฟล์อาจเสียหาย', errGeneric: 'เล่นไฟล์นี้ไม่ได้',
+      subLbl: 'ซับ'
+    },
+    en: {
+      open: '📂 Open', loadSub: '💬 Subtitles', playlist: 'Playlist', clear: 'Clear',
+      listTitle: 'Toggle playlist (L)', aboutTitle: 'About',
+      prevTitle: 'Previous (B)', playTitle: 'Play/Pause (Space)', nextTitle: 'Next (N)',
+      seekTitle: 'Drag to seek', fsTitle: 'Fullscreen (F)',
+      dropBig: 'Drag a video file here', dropSmall: 'or click "Open" above',
+      k_play: 'Play/Pause', k_seek: 'Skip 5s (Shift = 30s)', k_vol: 'Volume', k_mute: 'Mute',
+      k_fs: 'Fullscreen', k_nav: 'Next/Prev', k_speed: 'Speed', k_list: 'Playlist', k_sub: 'Subs',
+      fullName: 'Simple Local Video Player', aboutVersion: 'Version', aboutDate: 'Date', aboutCredit: 'Credits',
+      credit: 'StarLord4K & Kavee', empty: 'No files in playlist yet', removeTitle: 'Remove from playlist',
+      resume: 'Resume from', duration: 'Duration', subLoaded: 'Loaded {n} subtitle lines', subFail: 'Failed to load subtitles',
+      subParse: 'Could not read subtitles', subNone: 'No subtitles loaded', subOn: 'Subtitles on', subOff: 'Subtitles off',
+      pipFail: 'PiP not available', plOn: 'Playlist shown', plOff: 'Playlist hidden', pipOn: 'PiP', pipOff: 'Exited PiP',
+      errCodec: 'This browser does not support the file codec (try converting to MP4 H.264, or use Chrome/Edge)',
+      errDecode: 'Video decoding failed, the file may be corrupted', errGeneric: 'Cannot play this file',
+      subLbl: 'Subtitles'
+    }
+  };
+  const VERSION = '2.0';
+  const BUILD_DATE = { th: '5 ธันวาคม 2569', en: 'December 5, 2026' };
+
+  let lang = localStorage.getItem('slovy-lang') || 'th';
+  const t = (k, vars) => {
+    let s = (I18N[lang] && I18N[lang][k]) || I18N.th[k] || k;
+    if (vars) for (const x in vars) s = s.replace('{' + x + '}', vars[x]);
+    return s;
+  };
+
+  const video = document.getElementById('video');
+  const fileInput = document.getElementById('fileInput');
+  const subInput = document.getElementById('subInput');
+  const ccBtn = document.getElementById('ccBtn');
+  const playlistEl = document.getElementById('playlist');
+  const placeholder = document.getElementById('placeholder');
+  const errorEl = document.getElementById('error');
+  const overlay = document.getElementById('overlay');
+  const playBtn = document.getElementById('playBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const pipBtn = document.getElementById('pipBtn');
+  const fsBtn = document.getElementById('fsBtn');
+  const speedSel = document.getElementById('speedSel');
+  const clearBtn = document.getElementById('clearBtn');
+  const listBtn = document.getElementById('listBtn');
+  const aboutBtn = document.getElementById('aboutBtn');
+  const aboutModal = document.getElementById('aboutModal');
+  const sidebar = document.getElementById('sidebar');
+  const resumeInfo = document.getElementById('resumeInfo');
+  const stage = document.getElementById('stage');
+  const seek = document.getElementById('seek');
+  const timeText = document.getElementById('timeText');
+
+  let playlist = [];
+  let currentIndex = -1;
+  let overlayTimer = null;
+  let saveTimer = null;
+  let seeking = false;
+  let subTrack = null;
+  let jassubInstance = null;
+
+  // ---------- ภาษา UI ----------
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    document.getElementById('langTh').classList.toggle('on', lang === 'th');
+    document.getElementById('langEn').classList.toggle('on', lang === 'en');
+    document.getElementById('aboutDate').textContent = BUILD_DATE[lang];
+    document.getElementById('aboutCredit').textContent = t('credit');
+    renderPlaylist();
+    if (!playlist.length) document.title = 'Slovy ' + VERSION;
+  }
+  function setLang(l) {
+    lang = l;
+    localStorage.setItem('slovy-lang', l);
+    applyLang();
+  }
+  document.getElementById('langTh').onclick = () => setLang('th');
+  document.getElementById('langEn').onclick = () => setLang('en');
+
+  // ---------- About ----------
+  aboutBtn.onclick = () => aboutModal.classList.add('show');
+  document.getElementById('aboutClose').onclick = () => aboutModal.classList.remove('show');
+  aboutModal.addEventListener('click', e => { if (e.target === aboutModal) aboutModal.classList.remove('show'); });
+
+  // ---------- Helpers ----------
+  function showOverlay(text) {
+    overlay.textContent = text;
+    overlay.classList.add('show');
+    clearTimeout(overlayTimer);
+    overlayTimer = setTimeout(() => overlay.classList.remove('show'), 700);
+  }
+
+  function fmtTime(sec) {
+    if (!isFinite(sec)) return '0:00';
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60).toString().padStart(2, '0');
+    return h > 0 ? `${h}:${m.toString().padStart(2, '0')}:${s}` : `${m}:${s}`;
+  }
+
+  function resumeKey(item) { return 'vp-pos::' + item.key; }
+
+  function savePosition() {
+    if (currentIndex < 0) return;
+    const item = playlist[currentIndex];
+    if (!item || !isFinite(video.duration) || video.duration < 10) return;
+    try {
+      if (video.currentTime > 5 && video.currentTime < video.duration - 10) {
+        localStorage.setItem(resumeKey(item), String(video.currentTime));
+      } else {
+        localStorage.removeItem(resumeKey(item));
+      }
+    } catch (_) {}
+  }
+
+  function getSavedPosition(item) {
+    try {
+      const v = parseFloat(localStorage.getItem(resumeKey(item)));
+      return isFinite(v) ? v : 0;
+    } catch (_) { return 0; }
+  }
+
+  // ---------- Subtitles ----------
+  function parseTime(s) {
+    const m = s.trim().replace(',', '.').match(/^(\d+):(\d+):(\d+(?:\.\d+)?)$/);
+    if (!m) return NaN;
+    return Number(m[1]) * 3600 + Number(m[2]) * 60 + parseFloat(m[3]);
+  }
+
+  function parseSubtitles(text, ext) {
+    text = text.replace(/^\uFEFF/, '').replace(/\r/g, '');
+    const cues = [];
+    if (ext === 'ass' || ext === 'ssa') {
+      let fmt = null;
+      for (const line of text.split('\n')) {
+        const l = line.trim();
+        if (/^Format:/i.test(l)) {
+          fmt = l.slice(7).split(',').map(s => s.trim().toLowerCase());
+        } else if (/^Dialogue:/i.test(l) && fmt) {
+          const parts = l.slice(9).split(',');
+          const si = fmt.indexOf('start'), ei = fmt.indexOf('end'), ti = fmt.indexOf('text');
+          if (si < 0 || ei < 0 || ti < 0) continue;
+          cues.push({
+            start: parseTime(parts[si]),
+            end: parseTime(parts[ei]),
+            text: parts.slice(ti).join(',')
+              .replace(/\{[^}]*\}/g, '')
+              .replace(/\\N/gi, '\n')
+              .replace(/\\h/gi, ' ')
+          });
+        }
+      }
+    } else {
+      for (const block of text.split(/\n\s*\n/)) {
+        const lines = block.split('\n').filter(l => l.trim() !== '');
+        const idx = lines.findIndex(l => l.includes('-->'));
+        if (idx < 0) continue;
+        const [a, b] = lines[idx].split('-->');
+        cues.push({
+          start: parseTime(a),
+          end: parseTime(b.trim().split(/\s+/)[0]),
+          text: lines.slice(idx + 1).join('\n').replace(/<[^>]+>/g, '')
+        });
+      }
+    }
+    return cues.filter(c => isFinite(c.start) && isFinite(c.end) && c.end > c.start);
+  }
+
+  function ensureTrack() {
+    if (!subTrack) subTrack = video.addTextTrack('subtitles', t('subLbl'), 'th');
+    return subTrack;
+  }
+
+  function clearSubs() {
+    if (!subTrack) return;
+    while (subTrack.cues && subTrack.cues.length) subTrack.removeCue(subTrack.cues[0]);
+  }
+
+  function setSubsOn(on) {
+    if (!subTrack || !subTrack.cues || !subTrack.cues.length) {
+      showOverlay(t('subNone'));
+      return;
+    }
+    subTrack.mode = on ? 'showing' : 'hidden';
+    ccBtn.classList.toggle('on', on);
+    showOverlay(on ? t('subOn') : t('subOff'));
+  }
+
+  function toggleSubs() {
+    setSubsOn(!(subTrack && subTrack.mode === 'showing'));
+  }
+
+  subInput.addEventListener('change', async e => {
+    const f = e.target.files[0];
+    subInput.value = '';
+    if (!f) return;
+    try {
+      const ext = f.name.split('.').pop().toLowerCase();
+      const cues = parseSubtitles(await f.text(), ext);
+      if (!cues.length) { showOverlay(t('subParse')); return; }
+      const tr = ensureTrack();
+      clearSubs();
+      for (const c of cues) tr.addCue(new VTTCue(c.start, c.end, c.text));
+      tr.mode = 'showing';
+      ccBtn.disabled = false;
+      ccBtn.classList.add('on');
+      showOverlay(t('subLoaded', { n: cues.length }));
+    } catch (err) {
+      showOverlay(t('subFail'));
+    }
+  });
+
+  // ---------- Seekbar ----------
+  function updateSeekUI() {
+    const d = video.duration;
+    if (!seeking) seek.value = (isFinite(d) && d > 0) ? (video.currentTime / d) * 1000 : 0;
+    timeText.textContent = `${fmtTime(video.currentTime)} / ${fmtTime(d)}`;
+  }
+
+  seek.addEventListener('input', () => {
+    const d = video.duration;
+    if (!isFinite(d) || d <= 0) return;
+    seeking = true;
+    const tt = (seek.value / 1000) * d;
+    video.currentTime = tt;
+    timeText.textContent = `${fmtTime(tt)} / ${fmtTime(d)}`;
+  });
+  seek.addEventListener('change', () => { seeking = false; seek.blur(); });
+
+  // ---------- Playlist ----------
+  function togglePlaylist() {
+    const hidden = sidebar.classList.toggle('hidden');
+    listBtn.classList.toggle('on', !hidden);
+    showOverlay(hidden ? t('plOff') : t('plOn'));
+  }
+
+  function addFiles(fileList) {
+    const files = Array.from(fileList).filter(f => f.type.startsWith('video/') || /\.(mp4|webm|ogv|mov|m4v|mkv)$/i.test(f.name));
+    if (!files.length) return;
+    const wasEmpty = playlist.length === 0;
+    for (const f of files) {
+      playlist.push({ file: f, url: URL.createObjectURL(f), name: f.name, key: f.name + '|' + f.size });
+    }
+    renderPlaylist();
+    if (wasEmpty || currentIndex < 0) playIndex(playlist.length - files.length);
+  }
+
+  function renderPlaylist() {
+    playlistEl.innerHTML = '';
+    if (!playlist.length) {
+      playlistEl.innerHTML = `<li class="empty" style="cursor:default">${t('empty')}</li>`;
+    }
+    playlist.forEach((item, i) => {
+      const li = document.createElement('li');
+      if (i === currentIndex) li.classList.add('active');
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = (i === currentIndex ? '▶ ' : '') + item.name;
+      name.title = item.name;
+      const rm = document.createElement('button');
+      rm.className = 'rm';
+      rm.textContent = '×';
+      rm.title = t('removeTitle');
+      rm.onclick = (e) => { e.stopPropagation(); removeItem(i); };
+      li.append(name, rm);
+      li.onclick = () => playIndex(i);
+      playlistEl.appendChild(li);
+    });
+    prevBtn.disabled = nextBtn.disabled = playlist.length < 2;
+  }
+
+  function removeItem(i) {
+    const wasCurrent = i === currentIndex;
+    URL.revokeObjectURL(playlist[i].url);
+    playlist.splice(i, 1);
+    if (wasCurrent) {
+      video.removeAttribute('src');
+      video.load();
+      currentIndex = -1;
+      placeholder.classList.toggle('hidden', playlist.length > 0);
+      if (playlist.length) playIndex(Math.min(i, playlist.length - 1));
+    } else if (i < currentIndex) {
+      currentIndex--;
+    }
+    renderPlaylist();
+    if (!playlist.length) placeholder.classList.remove('hidden');
+  }
+
+  function playIndex(i) {
+    if (i < 0 || i >= playlist.length) return;
+    savePosition();
+    currentIndex = i;
+    const item = playlist[i];
+    errorEl.style.display = 'none';
+    placeholder.classList.add('hidden');
+    video.src = item.url;
+    video.load();
+    const saved = getSavedPosition(item);
+    video.addEventListener('loadedmetadata', function onMeta() {
+      video.removeEventListener('loadedmetadata', onMeta);
+      if (saved > 0 && saved < video.duration - 5) {
+        video.currentTime = saved;
+        resumeInfo.textContent = `${t('resume')} ${fmtTime(saved)}`;
+      } else {
+        resumeInfo.textContent = `${t('duration')} ${fmtTime(video.duration)}`;
+      }
+      updateSeekUI();
+    });
+    video.play().catch(() => {});
+    renderPlaylist();
+    document.title = item.name + ' - Slovy';
+  }
+
+  function next() { if (playlist.length) playIndex((currentIndex + 1) % playlist.length); }
+  function prev() {
+    if (!playlist.length) return;
+    if (video.currentTime > 3) { video.currentTime = 0; return; }
+    playIndex((currentIndex - 1 + playlist.length) % playlist.length);
+  }
+
+  // ---------- Controls ----------
+  function togglePlay() {
+    if (!video.src) return;
+    video.paused ? video.play() : video.pause();
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) stage.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.();
+  }
+
+  async function togglePiP() {
+    if (!document.pictureInPictureEnabled || !video.src) return;
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else await video.requestPictureInPicture();
+    } catch (e) {
+      showOverlay(t('pipFail'));
+    }
+  }
+
+  function setSpeed(v) {
+    video.playbackRate = v;   // ratechange จะซิงก์ dropdown ให้เอง
+    showOverlay(v + 'x');
+  }
+
+  function changeSpeedBy(dir) {
+    const opts = [...speedSel.options].map(o => parseFloat(o.value));
+    let idx = opts.indexOf(parseFloat(speedSel.value));
+    idx = Math.min(opts.length - 1, Math.max(0, idx + dir));
+    setSpeed(opts[idx]);
+  }
+
+  // ---------- Events ----------
+  fileInput.addEventListener('change', e => { addFiles(e.target.files); fileInput.value = ''; });
+
+  ['dragenter', 'dragover'].forEach(ev =>
+    window.addEventListener(ev, e => { e.preventDefault(); stage.style.outline = '2px dashed var(--accent)'; })
+  );
+  ['dragleave', 'drop'].forEach(ev =>
+    window.addEventListener(ev, e => { e.preventDefault(); stage.style.outline = 'none'; })
+  );
+  window.addEventListener('drop', e => {
+    e.preventDefault();
+    if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+  });
+
+  playBtn.onclick = togglePlay;
+  prevBtn.onclick = prev;
+  nextBtn.onclick = next;
+  pipBtn.onclick = togglePiP;
+  fsBtn.onclick = toggleFullscreen;
+  listBtn.onclick = togglePlaylist;
+  ccBtn.onclick = toggleSubs;
+  speedSel.onchange = () => setSpeed(parseFloat(speedSel.value));
+  clearBtn.onclick = () => {
+    if (!playlist.length) return;
+    savePosition();
+    playlist.forEach(p => URL.revokeObjectURL(p.url));
+    playlist = [];
+    currentIndex = -1;
+    video.removeAttribute('src');
+    video.load();
+    renderPlaylist();
+    placeholder.classList.remove('hidden');
+    resumeInfo.textContent = '';
+    seek.value = 0;
+    timeText.textContent = '0:00 / 0:00';
+    document.title = 'Slovy ' + VERSION;
+  };
+
+  video.addEventListener('click', togglePlay);
+  video.addEventListener('dblclick', toggleFullscreen);
+  video.addEventListener('play', () => { playBtn.textContent = '⏸'; });
+  video.addEventListener('pause', () => { playBtn.textContent = '▶'; savePosition(); });
+  video.addEventListener('ended', () => {
+    try { localStorage.removeItem(resumeKey(playlist[currentIndex])); } catch (_) {}
+    if (playlist.length > 1) next();
+  });
+  video.addEventListener('timeupdate', () => {
+    updateSeekUI();
+    if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; savePosition(); }, 5000);
+  });
+  video.addEventListener('durationchange', updateSeekUI);
+  // ซิงก์ dropdown กับความเร็วจริง (รวมค่าที่ปลั๊กอินตั้ง)
+  video.addEventListener('ratechange', () => {
+    const r = video.playbackRate;
+    const opt = [...speedSel.options].find(o => parseFloat(o.value) === r);
+    if (opt) speedSel.value = opt.value;
+  });
+  video.addEventListener('error', () => {
+    const code = video.error?.code;
+    let msg = t('errGeneric');
+    if (code === 4) msg = t('errCodec');
+    if (code === 3) msg = t('errDecode');
+    errorEl.textContent = msg;
+    errorEl.style.display = 'block';
+  });
+  video.addEventListener('enterpictureinpicture', () => showOverlay(t('pipOn')));
+  video.addEventListener('leavepictureinpicture', () => showOverlay(t('pipOff')));
+  window.addEventListener('beforeunload', savePosition);
+
+  // ขนาดซับตามความสูงวิดีโอ
+  function updateSubSize() {
+    const h = video.clientHeight || 360;
+    video.style.setProperty('--sub-size', Math.round(h * 0.045) + 'px');
+  }
+  window.addEventListener('resize', updateSubSize);
+  document.addEventListener('fullscreenchange', updateSubSize);
+  video.addEventListener('loadedmetadata', updateSubSize);
+
+  // ---------- Keyboard ----------
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (aboutModal.classList.contains('show') && e.key === 'Escape') {
+      aboutModal.classList.remove('show'); return;
+    }
+    const k = e.key;
+    const seekStep = e.shiftKey ? 30 : 5;
+    let handled = true;
+    switch (k) {
+      case ' ': case 'k': case 'K': togglePlay(); break;
+      case 'ArrowLeft':
+        video.currentTime = Math.max(0, video.currentTime - seekStep);
+        showOverlay('⏪ ' + seekStep + 's'); break;
+      case 'ArrowRight':
+        video.currentTime = Math.min(video.duration || 0, video.currentTime + seekStep);
+        showOverlay('⏩ ' + seekStep + 's'); break;
+      case 'ArrowUp':
+        video.volume = Math.min(1, video.volume + 0.05);
+        showOverlay('🔊 ' + Math.round(video.volume * 100) + '%'); break;
+      case 'ArrowDown':
+        video.volume = Math.max(0, video.volume - 0.05);
+        showOverlay('🔉 ' + Math.round(video.volume * 100) + '%'); break;
+      case 'm': case 'M':
+        video.muted = !video.muted;
+        showOverlay(video.muted ? '🔇' : '🔊'); break;
+      case 'f': case 'F': toggleFullscreen(); break;
+      case 'p': case 'P': togglePiP(); break;
+      case 'l': case 'L': togglePlaylist(); break;
+      case 'c': case 'C': toggleSubs(); break;
+      case 'n': case 'N': next(); break;
+      case 'b': case 'B': prev(); break;
+      case '[': changeSpeedBy(-1); break;
+      case ']': changeSpeedBy(1); break;
+      case 'Home': if (video.src) video.currentTime = 0; break;
+      case 'End': if (video.src) video.currentTime = video.duration || 0; break;
+      default:
+        if (/^[0-9]$/.test(k) && video.duration) {
+          video.currentTime = (video.duration * parseInt(k, 10)) / 10; break;
+        }
+        handled = false;
+    }
+    if (handled) e.preventDefault();
+  });
+
+  // ---------- เริ่มต้น ----------
+  video.playbackRate = parseFloat(speedSel.value);
+  applyLang();
+  updateSeekUI();
+  updateSubSize();
+})();
+</script>
+</body>
+</html>
