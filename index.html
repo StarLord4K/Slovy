@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Slovy 2.0</title>
+<title>Slovy</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%233fb8a8'/%3E%3Cpolygon points='38,26 38,74 76,50' fill='%230d0f14'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -32,7 +32,7 @@
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line);
   }
-  header .title { font-weight: 700; margin-right: auto; font-size: 15px; color: var(--accent); letter-spacing: .5px; }
+  header .title { font-weight: 700; font-size: 15px; color: var(--accent); letter-spacing: .5px; }
   button, label.btn {
     background: #222836; color: var(--text); border: 1px solid var(--line);
     border-radius: 6px; padding: 6px 12px; font-size: 13px; cursor: pointer;
@@ -41,7 +41,7 @@
   button:hover, label.btn:hover { border-color: var(--accent); }
   button.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
   button.flag { padding: 4px 8px; font-size: 16px; line-height: 1; }
-  button.flag.on { background: var(--accent-soft); }
+  #langBtn { margin-left: auto; }
   button:disabled { opacity: .4; cursor: default; }
   label.btn input { display: none; }
   select {
@@ -143,10 +143,8 @@
 
 <header>
   <span class="title">Slovy</span>
-  <button class="flag" id="langTh" title="ภาษาไทย">🇹🇭</button>
-  <button class="flag" id="langEn" title="English">🇬🇧</button>
   <label class="btn" id="lblOpen"><span data-i18n="open">📂 เปิดไฟล์</span><input type="file" id="fileInput" accept="video/*" multiple></label>
-  <label class="btn" id="lblSub" title="SRT / ASS / VTT"><span data-i18n="loadSub">💬 โหลดซับ</span><input type="file" id="subInput" accept=".srt,.ass,.ssa,.vtt"></label>
+  <label class="btn" id="lblSub" data-i18n-title="capTitle"><span data-i18n="loadSub">💬 โหลดแคปชั่น</span><input type="file" id="subInput" accept=".srt,.ass,.ssa,.vtt"></label>
   <button id="ccBtn" disabled>CC</button>
   <select id="speedSel" title="[ / ]">
     <option value="0.5">0.5x</option>
@@ -159,6 +157,7 @@
   </select>
   <button id="listBtn" data-i18n-title="listTitle">📋</button>
   <button id="aboutBtn" data-i18n-title="aboutTitle">ℹ️</button>
+  <button class="flag" id="langBtn" title="Language">🇹🇭</button>
 </header>
 
 <main>
@@ -202,7 +201,7 @@
   <kbd>N</kbd>/<kbd>B</kbd> <span data-i18n="k_nav">ถัดไป/ก่อนหน้า</span> ·
   <kbd>[</kbd><kbd>]</kbd> <span data-i18n="k_speed">ความเร็ว</span> ·
   <kbd>L</kbd> <span data-i18n="k_list">เพลย์ลิสต์</span> ·
-  <kbd>C</kbd> <span data-i18n="k_sub">ซับ</span>
+  <kbd>C</kbd> <span data-i18n="k_sub">แคปชั่น</span>
 </footer>
 
 <div id="aboutModal">
@@ -211,7 +210,7 @@
     <div class="logo"><span></span></div>
     <h3>Slovy</h3>
     <div class="sub" data-i18n="fullName">Simple Local Video Player</div>
-    <div class="row"><b data-i18n="aboutVersion">เวอร์ชัน</b> 2.0</div>
+    <div class="row"><b data-i18n="aboutVersion">เวอร์ชัน</b> 2.5</div>
     <div class="row"><b data-i18n="aboutDate">วันที่</b> <span id="aboutDate"></span></div>
     <div class="row"><b data-i18n="aboutCredit">เครดิต</b><br><span id="aboutCredit"></span></div>
   </div>
@@ -222,44 +221,69 @@
   // ---------- ข้อความหลายภาษา ----------
   const I18N = {
     th: {
-      open: '📂 เปิดไฟล์', loadSub: '💬 โหลดซับ', playlist: 'เพลย์ลิสต์', clear: 'ล้าง',
+      open: '📂 เปิดไฟล์', loadSub: '💬 โหลดแคปชั่น', capTitle: 'SRT / ASS / VTT (หรือลากไฟล์มาวางได้เลย)',
+      playlist: 'เพลย์ลิสต์', clear: 'ล้าง',
       listTitle: 'เปิด/ปิดเพลย์ลิสต์ (L)', aboutTitle: 'เกี่ยวกับโปรแกรม',
       prevTitle: 'ก่อนหน้า (B)', playTitle: 'เล่น/หยุด (Space)', nextTitle: 'ถัดไป (N)',
       seekTitle: 'ลากเพื่อข้ามตำแหน่ง', fsTitle: 'เต็มจอ (F)',
       dropBig: 'ลากไฟล์วิดีโอมาวางตรงนี้ได้เลย', dropSmall: 'หรือกดปุ่ม "เปิดไฟล์" ด้านบน',
       k_play: 'เล่น/หยุด', k_seek: 'ข้าม 5 วิ (Shift = 30 วิ)', k_vol: 'เสียง', k_mute: 'ปิดเสียง',
-      k_fs: 'เต็มจอ', k_nav: 'ถัดไป/ก่อนหน้า', k_speed: 'ความเร็ว', k_list: 'เพลย์ลิสต์', k_sub: 'ซับ',
+      k_fs: 'เต็มจอ', k_nav: 'ถัดไป/ก่อนหน้า', k_speed: 'ความเร็ว', k_list: 'เพลย์ลิสต์', k_sub: 'แคปชั่น',
       fullName: 'Simple Local Video Player', aboutVersion: 'เวอร์ชัน', aboutDate: 'วันที่', aboutCredit: 'เครดิต',
       credit: 'สตาร์หลอดโฟร์เค และ กวี', empty: 'ยังไม่มีไฟล์ในเพลย์ลิสต์', removeTitle: 'เอาออกจากลิสต์',
-      resume: 'ทำต่อจาก', duration: 'ความยาว', subLoaded: 'โหลดซับ {n} บรรทัด', subFail: 'โหลดซับไม่สำเร็จ',
-      subParse: 'อ่านซับไม่ได้', subNone: 'ยังไม่ได้โหลดซับ', subOn: 'เปิดซับ', subOff: 'ปิดซับ',
+      resume: 'ทำต่อจาก', duration: 'ความยาว', subLoaded: 'โหลดแคปชั่น {n} บรรทัด', subFail: 'โหลดแคปชั่นไม่สำเร็จ',
+      subParse: 'อ่านแคปชั่นไม่ได้', subNone: 'ยังไม่ได้โหลดแคปชั่น', subOn: 'เปิดแคปชั่น', subOff: 'ปิดแคปชั่น',
       pipFail: 'PiP ใช้ไม่ได้', plOn: 'แสดงเพลย์ลิสต์', plOff: 'ซ่อนเพลย์ลิสต์', pipOn: 'PiP', pipOff: 'ออกจาก PiP',
       errCodec: 'เบราว์เซอร์นี้ไม่รองรับ codec ของไฟล์ (ลองแปลงเป็น MP4 H.264 หรือลองเบราว์เซอร์อื่น เช่น Chrome/Edge)',
       errDecode: 'ถอดรหัสวิดีโอไม่สำเร็จ ไฟล์อาจเสียหาย', errGeneric: 'เล่นไฟล์นี้ไม่ได้',
-      subLbl: 'ซับ'
+      subLbl: 'แคปชั่น'
     },
     en: {
-      open: '📂 Open', loadSub: '💬 Subtitles', playlist: 'Playlist', clear: 'Clear',
+      open: '📂 Open', loadSub: '💬 Captions', capTitle: 'SRT / ASS / VTT (or drag a file into the window)',
+      playlist: 'Playlist', clear: 'Clear',
       listTitle: 'Toggle playlist (L)', aboutTitle: 'About',
       prevTitle: 'Previous (B)', playTitle: 'Play/Pause (Space)', nextTitle: 'Next (N)',
       seekTitle: 'Drag to seek', fsTitle: 'Fullscreen (F)',
       dropBig: 'Drag a video file here', dropSmall: 'or click "Open" above',
       k_play: 'Play/Pause', k_seek: 'Skip 5s (Shift = 30s)', k_vol: 'Volume', k_mute: 'Mute',
-      k_fs: 'Fullscreen', k_nav: 'Next/Prev', k_speed: 'Speed', k_list: 'Playlist', k_sub: 'Subs',
+      k_fs: 'Fullscreen', k_nav: 'Next/Prev', k_speed: 'Speed', k_list: 'Playlist', k_sub: 'Captions',
       fullName: 'Simple Local Video Player', aboutVersion: 'Version', aboutDate: 'Date', aboutCredit: 'Credits',
       credit: 'StarLord4K & Kavee', empty: 'No files in playlist yet', removeTitle: 'Remove from playlist',
-      resume: 'Resume from', duration: 'Duration', subLoaded: 'Loaded {n} subtitle lines', subFail: 'Failed to load subtitles',
-      subParse: 'Could not read subtitles', subNone: 'No subtitles loaded', subOn: 'Subtitles on', subOff: 'Subtitles off',
+      resume: 'Resume from', duration: 'Duration', subLoaded: 'Loaded {n} caption lines', subFail: 'Failed to load captions',
+      subParse: 'Could not read captions', subNone: 'No captions loaded', subOn: 'Captions on', subOff: 'Captions off',
       pipFail: 'PiP not available', plOn: 'Playlist shown', plOff: 'Playlist hidden', pipOn: 'PiP', pipOff: 'Exited PiP',
       errCodec: 'This browser does not support the file codec (try converting to MP4 H.264, or use Chrome/Edge)',
       errDecode: 'Video decoding failed, the file may be corrupted', errGeneric: 'Cannot play this file',
-      subLbl: 'Subtitles'
+      subLbl: 'Captions'
+    },
+    pt: {
+      open: '📂 Abrir', loadSub: '💬 Legendas', capTitle: 'SRT / ASS / VTT (ou arraste um arquivo para a janela)',
+      playlist: 'Lista', clear: 'Limpar',
+      listTitle: 'Mostrar/ocultar lista (L)', aboutTitle: 'Sobre',
+      prevTitle: 'Anterior (B)', playTitle: 'Reproduzir/Pausar (Espaço)', nextTitle: 'Próximo (N)',
+      seekTitle: 'Arraste para navegar', fsTitle: 'Tela cheia (F)',
+      dropBig: 'Arraste um arquivo de vídeo para cá', dropSmall: 'ou clique em "Abrir" acima',
+      k_play: 'Reproduzir/Pausar', k_seek: 'Avançar/voltar 5s (Shift = 30s)', k_vol: 'Volume', k_mute: 'Silenciar',
+      k_fs: 'Tela cheia', k_nav: 'Próximo/Anterior', k_speed: 'Velocidade', k_list: 'Lista', k_sub: 'Legendas',
+      fullName: 'Simple Local Video Player', aboutVersion: 'Versão', aboutDate: 'Data', aboutCredit: 'Créditos',
+      credit: 'StarLord4K e Kavee', empty: 'Nenhum arquivo na lista ainda', removeTitle: 'Remover da lista',
+      resume: 'Continuar em', duration: 'Duração', subLoaded: '{n} linhas de legenda carregadas', subFail: 'Falha ao carregar legendas',
+      subParse: 'Não foi possível ler as legendas', subNone: 'Nenhuma legenda carregada', subOn: 'Legendas ativadas', subOff: 'Legendas desativadas',
+      pipFail: 'PiP não disponível', plOn: 'Lista exibida', plOff: 'Lista oculta', pipOn: 'PiP', pipOff: 'PiP desativado',
+      errCodec: 'Este navegador não suporta o codec do arquivo (tente converter para MP4 H.264 ou use Chrome/Edge)',
+      errDecode: 'Falha ao decodificar o vídeo, o arquivo pode estar corrompido', errGeneric: 'Não foi possível reproduzir este arquivo',
+      subLbl: 'Legendas'
     }
   };
-  const VERSION = '2.0';
-  const BUILD_DATE = { th: '5 ธันวาคม 2569', en: 'December 5, 2026' };
+  const LANGS = ['th', 'en', 'pt'];
+  const FLAGS = { th: '🇹🇭', en: '🇬🇧', pt: '🇧🇷' };
+  const VERSION = '2.5';
+  const BUILD_DATE = { th: '5 ธันวาคม 2569', en: 'December 5, 2026', pt: '5 de dezembro de 2026' };
+  const SUB_RE = /\.(srt|vtt|ass|ssa)$/i;
 
-  let lang = localStorage.getItem('slovy-lang') || 'th';
+  let lang = localStorage.getItem('slovy-lang');
+  if (!LANGS.includes(lang)) lang = 'th';
+
   const t = (k, vars) => {
     let s = (I18N[lang] && I18N[lang][k]) || I18N.th[k] || k;
     if (vars) for (const x in vars) s = s.replace('{' + x + '}', vars[x]);
@@ -284,6 +308,7 @@
   const listBtn = document.getElementById('listBtn');
   const aboutBtn = document.getElementById('aboutBtn');
   const aboutModal = document.getElementById('aboutModal');
+  const langBtn = document.getElementById('langBtn');
   const sidebar = document.getElementById('sidebar');
   const resumeInfo = document.getElementById('resumeInfo');
   const stage = document.getElementById('stage');
@@ -296,27 +321,24 @@
   let saveTimer = null;
   let seeking = false;
   let subTrack = null;
-  let jassubInstance = null;
 
   // ---------- ภาษา UI ----------
   function applyLang() {
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
-    document.getElementById('langTh').classList.toggle('on', lang === 'th');
-    document.getElementById('langEn').classList.toggle('on', lang === 'en');
+    langBtn.textContent = FLAGS[lang];
     document.getElementById('aboutDate').textContent = BUILD_DATE[lang];
     document.getElementById('aboutCredit').textContent = t('credit');
     renderPlaylist();
-    if (!playlist.length) document.title = 'Slovy ' + VERSION;
+    document.title = 'Slovy';
   }
-  function setLang(l) {
-    lang = l;
-    localStorage.setItem('slovy-lang', l);
+  // กดปุ่มธงเพื่อวนไปภาษาถัดไป
+  langBtn.onclick = () => {
+    lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
+    localStorage.setItem('slovy-lang', lang);
     applyLang();
-  }
-  document.getElementById('langTh').onclick = () => setLang('th');
-  document.getElementById('langEn').onclick = () => setLang('en');
+  };
 
   // ---------- About ----------
   aboutBtn.onclick = () => aboutModal.classList.add('show');
@@ -361,7 +383,7 @@
     } catch (_) { return 0; }
   }
 
-  // ---------- Subtitles ----------
+  // ---------- Captions ----------
   function parseTime(s) {
     const m = s.trim().replace(',', '.').match(/^(\d+):(\d+):(\d+(?:\.\d+)?)$/);
     if (!m) return NaN;
@@ -431,10 +453,8 @@
     setSubsOn(!(subTrack && subTrack.mode === 'showing'));
   }
 
-  subInput.addEventListener('change', async e => {
-    const f = e.target.files[0];
-    subInput.value = '';
-    if (!f) return;
+  // โหลดไฟล์แคปชั่น ใช้ร่วมกันทั้งปุ่มเลือกไฟล์และการลากวาง
+  async function loadSubFile(f) {
     try {
       const ext = f.name.split('.').pop().toLowerCase();
       const cues = parseSubtitles(await f.text(), ext);
@@ -449,6 +469,12 @@
     } catch (err) {
       showOverlay(t('subFail'));
     }
+  }
+
+  subInput.addEventListener('change', e => {
+    const f = e.target.files[0];
+    subInput.value = '';
+    if (f) loadSubFile(f);
   });
 
   // ---------- Seekbar ----------
@@ -549,7 +575,7 @@
     });
     video.play().catch(() => {});
     renderPlaylist();
-    document.title = item.name + ' - Slovy';
+    document.title = 'Slovy';
   }
 
   function next() { if (playlist.length) playIndex((currentIndex + 1) % playlist.length); }
@@ -601,9 +627,15 @@
   ['dragleave', 'drop'].forEach(ev =>
     window.addEventListener(ev, e => { e.preventDefault(); stage.style.outline = 'none'; })
   );
+  // ลากวาง: ไฟล์ซับจะโหลดเป็นแคปชั่นอัตโนมัติ ส่วนไฟล์วิดีโอเข้าเพลย์ลิสต์
   window.addEventListener('drop', e => {
     e.preventDefault();
-    if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+    const files = Array.from(e.dataTransfer?.files || []);
+    if (!files.length) return;
+    const subs = files.filter(f => SUB_RE.test(f.name));
+    const vids = files.filter(f => !SUB_RE.test(f.name));
+    if (subs.length) loadSubFile(subs[0]);
+    if (vids.length) addFiles(vids);
   });
 
   playBtn.onclick = togglePlay;
@@ -627,7 +659,7 @@
     resumeInfo.textContent = '';
     seek.value = 0;
     timeText.textContent = '0:00 / 0:00';
-    document.title = 'Slovy ' + VERSION;
+    document.title = 'Slovy';
   };
 
   video.addEventListener('click', togglePlay);
@@ -661,7 +693,7 @@
   video.addEventListener('leavepictureinpicture', () => showOverlay(t('pipOff')));
   window.addEventListener('beforeunload', savePosition);
 
-  // ขนาดซับตามความสูงวิดีโอ
+  // ขนาดแคปชั่นตามความสูงวิดีโอ
   function updateSubSize() {
     const h = video.clientHeight || 360;
     video.style.setProperty('--sub-size', Math.round(h * 0.045) + 'px');
