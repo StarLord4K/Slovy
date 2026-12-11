@@ -10,6 +10,7 @@ Slovy is one HTML file. Open it in a browser and play video from your computer. 
 - Drag and drop files, or open several at once with the playlist
 - Show or hide the playlist (hidden by default)
 - Seekbar with time display and keyboard shortcuts for skipping
+- Drag playlist items to reorder them, and captions can be managed from the CC settings window
 - Playback speed from 0.5x to 2.5x
 - Remembers where you stopped in each file and resumes from that point
 - Loads **SRT**, **VTT**, and **ASS/SSA** subtitles (ASS shows text only, without styling)
@@ -38,6 +39,7 @@ Slovy is one HTML file. Open it in a browser and play video from your computer. 
 | `P` | Picture-in-Picture |
 | `N` / `B` | Next / previous file |
 | `[` / `]` | Decrease / increase playback speed |
+| `S` | Save a screenshot of the current frame (PNG, without captions) |
 | `L` | Show / hide playlist |
 | `C` | Show / hide subtitles |
 | `0` - `9` | Jump to 0% - 90% of the video |
