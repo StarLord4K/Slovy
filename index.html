@@ -44,10 +44,18 @@
   #langBtn { margin-left: auto; }
   button:disabled { opacity: .4; cursor: default; }
   label.btn input { display: none; }
+  label.chk {
+    display: flex; align-items: center; gap: 4px; font-size: 13px;
+    color: var(--muted); cursor: pointer; user-select: none;
+  }
   select {
     background: #222836; color: var(--text); border: 1px solid var(--line);
     border-radius: 6px; padding: 5px 8px; font-size: 13px; font-family: inherit;
+    max-width: 180px;
   }
+  .dly { display: flex; align-items: center; gap: 4px; }
+  .dly button { padding: 4px 8px; }
+  #dlyVal { font-size: 12px; color: var(--muted); min-width: 42px; text-align: center; font-variant-numeric: tabular-nums; }
   main { flex: 1; display: flex; min-height: 0; }
   #stage { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; background: #000; }
   video { width: 100%; flex: 1; min-height: 0; background: #000; outline: none; }
@@ -107,7 +115,6 @@
   footer { font-size: 12px; color: var(--muted); padding: 6px 12px; background: var(--panel); border-top: 1px solid var(--line); }
   kbd { background: #222836; border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; font-family: inherit; }
 
-  /* หน้าต่าง About */
   #aboutModal {
     position: fixed; inset: 0; background: rgba(0,0,0,.6);
     display: none; align-items: center; justify-content: center; z-index: 100;
@@ -144,8 +151,15 @@
 <header>
   <span class="title">Slovy</span>
   <label class="btn" id="lblOpen"><span data-i18n="open">📂 เปิดไฟล์</span><input type="file" id="fileInput" accept="video/*" multiple></label>
-  <label class="btn" id="lblSub" data-i18n-title="capTitle"><span data-i18n="loadSub">💬 โหลดแคปชั่น</span><input type="file" id="subInput" accept=".srt,.ass,.ssa,.vtt"></label>
+  <label class="btn" id="lblSub" data-i18n-title="capTitle"><span data-i18n="loadSub">💬 โหลดแคปชั่น</span><input type="file" id="subInput" accept=".srt,.ass,.ssa,.vtt" multiple></label>
+  <select id="subSel" style="display:none" data-i18n-title="subSelTitle"></select>
   <button id="ccBtn" disabled>CC</button>
+  <div class="dly" data-i18n-title="dlyTitle">
+    <button id="dlyMinus">−</button>
+    <span id="dlyVal">+0.0s</span>
+    <button id="dlyPlus">+</button>
+  </div>
+  <label class="chk" data-i18n-title="keepTitle"><input type="checkbox" id="keepSubs"><span data-i18n="keep">คงแคปชั่นเมื่อเปลี่ยนไฟล์</span></label>
   <select id="speedSel" title="[ / ]">
     <option value="0.5">0.5x</option>
     <option value="0.75">0.75x</option>
@@ -210,18 +224,23 @@
     <div class="logo"><span></span></div>
     <h3>Slovy</h3>
     <div class="sub" data-i18n="fullName">Simple Local Video Player</div>
-    <div class="row"><b data-i18n="aboutVersion">เวอร์ชัน</b> 2.5</div>
-    <div class="row"><b data-i18n="aboutDate">วันที่</b> <span id="aboutDate"></span></div>
+    <div class="row"><b data-i18n="aboutVersion">เวอร์ชัน</b> <span id="aboutVer"></span></div>
     <div class="row"><b data-i18n="aboutCredit">เครดิต</b><br><span id="aboutCredit"></span></div>
   </div>
 </div>
 
 <script>
 (() => {
+  // ---------- ค่าคงที่ของ build (แก้ตรงนี้ทุกครั้งที่ออกเวอร์ชันใหม่) ----------
+  const VERSION = '3.0';
+  const BUILD = { th: '11 ธ.ค. 69', en: 'Dec 11, 2026', pt: '11 dez. 2026' };
+
   // ---------- ข้อความหลายภาษา ----------
   const I18N = {
     th: {
-      open: '📂 เปิดไฟล์', loadSub: '💬 โหลดแคปชั่น', capTitle: 'SRT / ASS / VTT (หรือลากไฟล์มาวางได้เลย)',
+      open: '📂 เปิดไฟล์', loadSub: '💬 โหลดแคปชั่น', capTitle: 'SRT / ASS / VTT (เลือกได้หลายไฟล์ หรือลากมาวางได้เลย)',
+      subSelTitle: 'เลือกแคปชั่นที่จะแสดง', dlyTitle: 'ปรับดีเลย์แคปชั่น (ลด/เพิ่ม 0.5 วินาที)',
+      keep: 'คงแคปชั่นเมื่อเปลี่ยนไฟล์', keepTitle: 'ถ้าติ๊กไว้ แคปชั่นจะไม่หายเมื่อเปลี่ยนไฟล์',
       playlist: 'เพลย์ลิสต์', clear: 'ล้าง',
       listTitle: 'เปิด/ปิดเพลย์ลิสต์ (L)', aboutTitle: 'เกี่ยวกับโปรแกรม',
       prevTitle: 'ก่อนหน้า (B)', playTitle: 'เล่น/หยุด (Space)', nextTitle: 'ถัดไป (N)',
@@ -229,7 +248,7 @@
       dropBig: 'ลากไฟล์วิดีโอมาวางตรงนี้ได้เลย', dropSmall: 'หรือกดปุ่ม "เปิดไฟล์" ด้านบน',
       k_play: 'เล่น/หยุด', k_seek: 'ข้าม 5 วิ (Shift = 30 วิ)', k_vol: 'เสียง', k_mute: 'ปิดเสียง',
       k_fs: 'เต็มจอ', k_nav: 'ถัดไป/ก่อนหน้า', k_speed: 'ความเร็ว', k_list: 'เพลย์ลิสต์', k_sub: 'แคปชั่น',
-      fullName: 'Simple Local Video Player', aboutVersion: 'เวอร์ชัน', aboutDate: 'วันที่', aboutCredit: 'เครดิต',
+      fullName: 'Simple Local Video Player', aboutVersion: 'เวอร์ชัน', aboutCredit: 'เครดิต',
       credit: 'สตาร์หลอดโฟร์เค และ กวี', empty: 'ยังไม่มีไฟล์ในเพลย์ลิสต์', removeTitle: 'เอาออกจากลิสต์',
       resume: 'ทำต่อจาก', duration: 'ความยาว', subLoaded: 'โหลดแคปชั่น {n} บรรทัด', subFail: 'โหลดแคปชั่นไม่สำเร็จ',
       subParse: 'อ่านแคปชั่นไม่ได้', subNone: 'ยังไม่ได้โหลดแคปชั่น', subOn: 'เปิดแคปชั่น', subOff: 'ปิดแคปชั่น',
@@ -239,7 +258,9 @@
       subLbl: 'แคปชั่น'
     },
     en: {
-      open: '📂 Open', loadSub: '💬 Captions', capTitle: 'SRT / ASS / VTT (or drag a file into the window)',
+      open: '📂 Open', loadSub: '💬 Captions', capTitle: 'SRT / ASS / VTT (select several, or drag them into the window)',
+      subSelTitle: 'Choose which caption to show', dlyTitle: 'Caption delay (step 0.5 seconds)',
+      keep: 'Keep captions when changing file', keepTitle: 'If checked, captions stay loaded when you switch files',
       playlist: 'Playlist', clear: 'Clear',
       listTitle: 'Toggle playlist (L)', aboutTitle: 'About',
       prevTitle: 'Previous (B)', playTitle: 'Play/Pause (Space)', nextTitle: 'Next (N)',
@@ -247,7 +268,7 @@
       dropBig: 'Drag a video file here', dropSmall: 'or click "Open" above',
       k_play: 'Play/Pause', k_seek: 'Skip 5s (Shift = 30s)', k_vol: 'Volume', k_mute: 'Mute',
       k_fs: 'Fullscreen', k_nav: 'Next/Prev', k_speed: 'Speed', k_list: 'Playlist', k_sub: 'Captions',
-      fullName: 'Simple Local Video Player', aboutVersion: 'Version', aboutDate: 'Date', aboutCredit: 'Credits',
+      fullName: 'Simple Local Video Player', aboutVersion: 'Version', aboutCredit: 'Credits',
       credit: 'StarLord4K & Kavee', empty: 'No files in playlist yet', removeTitle: 'Remove from playlist',
       resume: 'Resume from', duration: 'Duration', subLoaded: 'Loaded {n} caption lines', subFail: 'Failed to load captions',
       subParse: 'Could not read captions', subNone: 'No captions loaded', subOn: 'Captions on', subOff: 'Captions off',
@@ -257,7 +278,9 @@
       subLbl: 'Captions'
     },
     pt: {
-      open: '📂 Abrir', loadSub: '💬 Legendas', capTitle: 'SRT / ASS / VTT (ou arraste um arquivo para a janela)',
+      open: '📂 Abrir', loadSub: '💬 Legendas', capTitle: 'SRT / ASS / VTT (selecione vários ou arraste para a janela)',
+      subSelTitle: 'Escolher a legenda exibida', dlyTitle: 'Atraso da legenda (passo de 0,5 segundo)',
+      keep: 'Manter legendas ao trocar arquivo', keepTitle: 'Se marcado, as legendas continuam carregadas ao trocar de arquivo',
       playlist: 'Lista', clear: 'Limpar',
       listTitle: 'Mostrar/ocultar lista (L)', aboutTitle: 'Sobre',
       prevTitle: 'Anterior (B)', playTitle: 'Reproduzir/Pausar (Espaço)', nextTitle: 'Próximo (N)',
@@ -265,7 +288,7 @@
       dropBig: 'Arraste um arquivo de vídeo para cá', dropSmall: 'ou clique em "Abrir" acima',
       k_play: 'Reproduzir/Pausar', k_seek: 'Avançar/voltar 5s (Shift = 30s)', k_vol: 'Volume', k_mute: 'Silenciar',
       k_fs: 'Tela cheia', k_nav: 'Próximo/Anterior', k_speed: 'Velocidade', k_list: 'Lista', k_sub: 'Legendas',
-      fullName: 'Simple Local Video Player', aboutVersion: 'Versão', aboutDate: 'Data', aboutCredit: 'Créditos',
+      fullName: 'Simple Local Video Player', aboutVersion: 'Versão', aboutCredit: 'Créditos',
       credit: 'StarLord4K e Kavee', empty: 'Nenhum arquivo na lista ainda', removeTitle: 'Remover da lista',
       resume: 'Continuar em', duration: 'Duração', subLoaded: '{n} linhas de legenda carregadas', subFail: 'Falha ao carregar legendas',
       subParse: 'Não foi possível ler as legendas', subNone: 'Nenhuma legenda carregada', subOn: 'Legendas ativadas', subOff: 'Legendas desativadas',
@@ -277,11 +300,16 @@
   };
   const LANGS = ['th', 'en', 'pt'];
   const FLAGS = { th: '🇹🇭', en: '🇬🇧', pt: '🇧🇷' };
-  const VERSION = '2.5';
-  const BUILD_DATE = { th: '5 ธันวาคม 2569', en: 'December 5, 2026', pt: '5 de dezembro de 2026' };
   const SUB_RE = /\.(srt|vtt|ass|ssa)$/i;
+  const baseName = n => n.replace(/\.[^.]+$/, '').toLowerCase();
 
-  let lang = localStorage.getItem('slovy-lang');
+  // ---------- ค่าที่จำไว้ในเบราว์เซอร์ ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('slovy-' + k); return v === null ? d : v; } catch (_) { return d; } },
+    set(k, v) { try { localStorage.setItem('slovy-' + k, String(v)); } catch (_) {} }
+  };
+
+  let lang = store.get('lang', 'th');
   if (!LANGS.includes(lang)) lang = 'th';
 
   const t = (k, vars) => {
@@ -290,10 +318,16 @@
     return s;
   };
 
+  // ---------- Elements ----------
   const video = document.getElementById('video');
   const fileInput = document.getElementById('fileInput');
   const subInput = document.getElementById('subInput');
+  const subSel = document.getElementById('subSel');
   const ccBtn = document.getElementById('ccBtn');
+  const dlyMinus = document.getElementById('dlyMinus');
+  const dlyPlus = document.getElementById('dlyPlus');
+  const dlyVal = document.getElementById('dlyVal');
+  const keepSubsEl = document.getElementById('keepSubs');
   const playlistEl = document.getElementById('playlist');
   const placeholder = document.getElementById('placeholder');
   const errorEl = document.getElementById('error');
@@ -315,11 +349,20 @@
   const seek = document.getElementById('seek');
   const timeText = document.getElementById('timeText');
 
+  // ---------- State ----------
   let playlist = [];
   let currentIndex = -1;
   let overlayTimer = null;
   let saveTimer = null;
   let seeking = false;
+  let pendingResume = 0;
+
+  let subs = [];            // [{ name, cues }] cues ยังไม่ได้ปรับดีเลย์
+  let activeSub = 0;
+  let delay = 0;            // วินาที
+  let ccOn = store.get('cc', '0') === '1';
+  let keepSubs = store.get('keepSubs', '0') === '1';
+  let subFilePool = [];     // ไฟล์ซับที่ลากมา ใช้จับคู่กับวิดีโอที่ชื่อเดียวกัน
   let subTrack = null;
 
   // ---------- ภาษา UI ----------
@@ -328,15 +371,15 @@
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
     langBtn.textContent = FLAGS[lang];
-    document.getElementById('aboutDate').textContent = BUILD_DATE[lang];
+    document.getElementById('aboutVer').textContent = `${VERSION} (${BUILD[lang]})`;
     document.getElementById('aboutCredit').textContent = t('credit');
     renderPlaylist();
+    renderSubs();
     document.title = 'Slovy';
   }
-  // กดปุ่มธงเพื่อวนไปภาษาถัดไป
   langBtn.onclick = () => {
     lang = LANGS[(LANGS.indexOf(lang) + 1) % LANGS.length];
-    localStorage.setItem('slovy-lang', lang);
+    store.set('lang', lang);
     applyLang();
   };
 
@@ -384,6 +427,16 @@
   }
 
   // ---------- Captions ----------
+  // อ่านไฟล์เป็น UTF-8 ก่อน ถ้าไม่ผ่านค่อยลอง windows-874 (TIS-620)
+  function decodeText(buf) {
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    } catch (_) {
+      try { return new TextDecoder('windows-874').decode(buf); }
+      catch (_) { return new TextDecoder('utf-8').decode(buf); }
+    }
+  }
+
   function parseTime(s) {
     const m = s.trim().replace(',', '.').match(/^(\d+):(\d+):(\d+(?:\.\d+)?)$/);
     if (!m) return NaN;
@@ -391,7 +444,7 @@
   }
 
   function parseSubtitles(text, ext) {
-    text = text.replace(/^\uFEFF/, '').replace(/\r/g, '');
+    text = text.replace(/\r/g, '');
     const cues = [];
     if (ext === 'ass' || ext === 'ssa') {
       let fmt = null;
@@ -430,51 +483,95 @@
   }
 
   function ensureTrack() {
-    if (!subTrack) subTrack = video.addTextTrack('subtitles', t('subLbl'), 'th');
+    if (!subTrack) {
+      subTrack = video.addTextTrack('subtitles', t('subLbl'), 'und');
+      subTrack.mode = 'hidden';
+    }
     return subTrack;
   }
 
-  function clearSubs() {
-    if (!subTrack) return;
-    while (subTrack.cues && subTrack.cues.length) subTrack.removeCue(subTrack.cues[0]);
+  // วาดคิวของซับที่เลือก พร้อมดีเลย์ปัจจุบัน และซิงก์ UI ที่เกี่ยวข้อง
+  function renderSubs() {
+    const tr = ensureTrack();
+    while (tr.cues && tr.cues.length) tr.removeCue(tr.cues[0]);
+    const list = subs[activeSub] ? subs[activeSub].cues : [];
+    for (const c of list) {
+      const s = Math.max(0, c.start + delay);
+      const e = Math.max(0, c.end + delay);
+      if (e > s) tr.addCue(new VTTCue(s, e, c.text));
+    }
+    tr.mode = (ccOn && list.length) ? 'showing' : 'hidden';
+
+    ccBtn.disabled = !subs.length;
+    ccBtn.classList.toggle('on', ccOn && list.length > 0);
+    dlyMinus.disabled = dlyPlus.disabled = !subs.length;
+    dlyVal.textContent = (delay >= 0 ? '+' : '') + delay.toFixed(1) + 's';
+
+    subSel.innerHTML = '';
+    subs.forEach((s, i) => {
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = s.name;
+      subSel.appendChild(o);
+    });
+    subSel.value = String(activeSub);
+    subSel.style.display = subs.length > 1 ? '' : 'none';
   }
 
-  function setSubsOn(on) {
-    if (!subTrack || !subTrack.cues || !subTrack.cues.length) {
-      showOverlay(t('subNone'));
-      return;
-    }
-    subTrack.mode = on ? 'showing' : 'hidden';
-    ccBtn.classList.toggle('on', on);
+  function setCC(on) {
+    if (!subs.length) { showOverlay(t('subNone')); return; }
+    ccOn = on;
+    store.set('cc', on ? '1' : '0');
+    renderSubs();
     showOverlay(on ? t('subOn') : t('subOff'));
   }
+  const toggleCC = () => setCC(!ccOn);
 
-  function toggleSubs() {
-    setSubsOn(!(subTrack && subTrack.mode === 'showing'));
+  function shiftDelay(d) {
+    if (!subs.length) return;
+    delay = Math.round((delay + d) * 10) / 10;
+    renderSubs();
+    showOverlay(`${t('dlyTitle').split('(')[0].trim()} ${delay >= 0 ? '+' : ''}${delay.toFixed(1)}s`);
   }
 
-  // โหลดไฟล์แคปชั่น ใช้ร่วมกันทั้งปุ่มเลือกไฟล์และการลากวาง
-  async function loadSubFile(f) {
-    try {
-      const ext = f.name.split('.').pop().toLowerCase();
-      const cues = parseSubtitles(await f.text(), ext);
-      if (!cues.length) { showOverlay(t('subParse')); return; }
-      const tr = ensureTrack();
-      clearSubs();
-      for (const c of cues) tr.addCue(new VTTCue(c.start, c.end, c.text));
-      tr.mode = 'showing';
-      ccBtn.disabled = false;
-      ccBtn.classList.add('on');
-      showOverlay(t('subLoaded', { n: cues.length }));
-    } catch (err) {
-      showOverlay(t('subFail'));
+  // โหลดไฟล์แคปชั่นหลายไฟล์ เพิ่มเข้าลิสต์ซับ และเลือกไฟล์สุดท้ายที่โหลด
+  async function addSubFiles(files) {
+    let added = 0;
+    for (const f of files) {
+      if (subs.some(s => s.name === f.name)) continue;
+      try {
+        const ext = f.name.split('.').pop().toLowerCase();
+        const cues = parseSubtitles(decodeText(await f.arrayBuffer()), ext);
+        if (cues.length) { subs.push({ name: f.name, cues }); added++; }
+      } catch (_) {}
     }
+    if (!added) { if (!subs.length) showOverlay(t('subParse')); return; }
+    activeSub = subs.length - 1;
+    ccOn = true;
+    store.set('cc', '1');
+    renderSubs();
+    showOverlay(t('subLoaded', { n: subs[activeSub].cues.length }));
   }
 
   subInput.addEventListener('change', e => {
-    const f = e.target.files[0];
+    const files = Array.from(e.target.files || []);
     subInput.value = '';
-    if (f) loadSubFile(f);
+    if (files.length) addSubFiles(files);
+  });
+
+  subSel.addEventListener('change', () => {
+    activeSub = parseInt(subSel.value, 10) || 0;
+    renderSubs();
+  });
+
+  dlyMinus.onclick = () => shiftDelay(-0.5);
+  dlyPlus.onclick = () => shiftDelay(0.5);
+  ccBtn.onclick = toggleCC;
+
+  keepSubsEl.checked = keepSubs;
+  keepSubsEl.addEventListener('change', () => {
+    keepSubs = keepSubsEl.checked;
+    store.set('keepSubs', keepSubs ? '1' : '0');
   });
 
   // ---------- Seekbar ----------
@@ -498,6 +595,7 @@
   function togglePlaylist() {
     const hidden = sidebar.classList.toggle('hidden');
     listBtn.classList.toggle('on', !hidden);
+    store.set('plOpen', hidden ? '0' : '1');
     showOverlay(hidden ? t('plOff') : t('plOn'));
   }
 
@@ -560,23 +658,33 @@
     const item = playlist[i];
     errorEl.style.display = 'none';
     placeholder.classList.add('hidden');
+
+    // แคปชั่น: ล้างเมื่อเปลี่ยนไฟล์ ถ้าผู้ใช้ไม่ได้ติ๊กคงไว้
+    if (!keepSubs) { subs = []; activeSub = 0; delay = 0; renderSubs(); }
+    // โหลดซับที่ชื่อตรงกับวิดีโอ (ถ้าลากมาพร้อมกัน)
+    const matched = subFilePool.filter(f => baseName(f.name) === baseName(item.name));
+    if (matched.length) addSubFiles(matched);
+
+    pendingResume = getSavedPosition(item);
     video.src = item.url;
     video.load();
-    const saved = getSavedPosition(item);
-    video.addEventListener('loadedmetadata', function onMeta() {
-      video.removeEventListener('loadedmetadata', onMeta);
-      if (saved > 0 && saved < video.duration - 5) {
-        video.currentTime = saved;
-        resumeInfo.textContent = `${t('resume')} ${fmtTime(saved)}`;
-      } else {
-        resumeInfo.textContent = `${t('duration')} ${fmtTime(video.duration)}`;
-      }
-      updateSeekUI();
-    });
     video.play().catch(() => {});
     renderPlaylist();
     document.title = 'Slovy';
   }
+
+  // ใช้ handler เดียวตลอด ไม่สะสม listener
+  video.onloadedmetadata = () => {
+    const saved = pendingResume;
+    pendingResume = 0;
+    if (saved > 0 && saved < video.duration - 5) {
+      video.currentTime = saved;
+      resumeInfo.textContent = `${t('resume')} ${fmtTime(saved)}`;
+    } else {
+      resumeInfo.textContent = `${t('duration')} ${fmtTime(video.duration)}`;
+    }
+    updateSeekUI();
+  };
 
   function next() { if (playlist.length) playIndex((currentIndex + 1) % playlist.length); }
   function prev() {
@@ -607,7 +715,7 @@
   }
 
   function setSpeed(v) {
-    video.playbackRate = v;   // ratechange จะซิงก์ dropdown ให้เอง
+    video.playbackRate = v;   // ratechange จะซิงก์ dropdown และบันทึกให้เอง
     showOverlay(v + 'x');
   }
 
@@ -627,15 +735,18 @@
   ['dragleave', 'drop'].forEach(ev =>
     window.addEventListener(ev, e => { e.preventDefault(); stage.style.outline = 'none'; })
   );
-  // ลากวาง: ไฟล์ซับจะโหลดเป็นแคปชั่นอัตโนมัติ ส่วนไฟล์วิดีโอเข้าเพลย์ลิสต์
+  // ลากวาง: ซับเก็บไว้จับคู่ตามชื่อ ซับที่ไม่ตรงกับวิดีโอใดเลยจะโหลดเข้าแคปชั่นปัจจุบัน
   window.addEventListener('drop', e => {
     e.preventDefault();
     const files = Array.from(e.dataTransfer?.files || []);
     if (!files.length) return;
-    const subs = files.filter(f => SUB_RE.test(f.name));
+    const subs_ = files.filter(f => SUB_RE.test(f.name));
     const vids = files.filter(f => !SUB_RE.test(f.name));
-    if (subs.length) loadSubFile(subs[0]);
+    subs_.forEach(f => { if (!subFilePool.some(p => p.name === f.name)) subFilePool.push(f); });
+    const vidBases = new Set(vids.map(v => baseName(v.name)));
+    const unmatched = subs_.filter(f => !vidBases.has(baseName(f.name)));
     if (vids.length) addFiles(vids);
+    if (unmatched.length) addSubFiles(unmatched);
   });
 
   playBtn.onclick = togglePlay;
@@ -644,13 +755,13 @@
   pipBtn.onclick = togglePiP;
   fsBtn.onclick = toggleFullscreen;
   listBtn.onclick = togglePlaylist;
-  ccBtn.onclick = toggleSubs;
   speedSel.onchange = () => setSpeed(parseFloat(speedSel.value));
   clearBtn.onclick = () => {
     if (!playlist.length) return;
     savePosition();
     playlist.forEach(p => URL.revokeObjectURL(p.url));
     playlist = [];
+    subFilePool = [];
     currentIndex = -1;
     video.removeAttribute('src');
     video.load();
@@ -675,12 +786,14 @@
     if (!saveTimer) saveTimer = setTimeout(() => { saveTimer = null; savePosition(); }, 5000);
   });
   video.addEventListener('durationchange', updateSeekUI);
-  // ซิงก์ dropdown กับความเร็วจริง (รวมค่าที่ปลั๊กอินตั้ง)
+  // ซิงก์ dropdown กับความเร็วจริง (รวมค่าที่ปลั๊กอินตั้ง) และจำค่าไว้
   video.addEventListener('ratechange', () => {
     const r = video.playbackRate;
+    store.set('rate', r);
     const opt = [...speedSel.options].find(o => parseFloat(o.value) === r);
     if (opt) speedSel.value = opt.value;
   });
+  video.addEventListener('volumechange', () => store.set('vol', video.volume));
   video.addEventListener('error', () => {
     const code = video.error?.code;
     let msg = t('errGeneric');
@@ -732,7 +845,7 @@
       case 'f': case 'F': toggleFullscreen(); break;
       case 'p': case 'P': togglePiP(); break;
       case 'l': case 'L': togglePlaylist(); break;
-      case 'c': case 'C': toggleSubs(); break;
+      case 'c': case 'C': toggleCC(); break;
       case 'n': case 'N': next(); break;
       case 'b': case 'B': prev(); break;
       case '[': changeSpeedBy(-1); break;
@@ -748,8 +861,22 @@
     if (handled) e.preventDefault();
   });
 
-  // ---------- เริ่มต้น ----------
-  video.playbackRate = parseFloat(speedSel.value);
+  // ---------- เริ่มต้น: กู้ค่าที่จำไว้ ----------
+  const savedVol = parseFloat(store.get('vol', '1'));
+  if (isFinite(savedVol)) video.volume = Math.min(1, Math.max(0, savedVol));
+
+  const savedRate = parseFloat(store.get('rate', '1'));
+  if ([...speedSel.options].some(o => parseFloat(o.value) === savedRate)) {
+    video.playbackRate = savedRate;
+  } else {
+    video.playbackRate = 1;
+  }
+
+  if (store.get('plOpen', '0') === '1') {
+    sidebar.classList.remove('hidden');
+    listBtn.classList.add('on');
+  }
+
   applyLang();
   updateSeekUI();
   updateSubSize();
