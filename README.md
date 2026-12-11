@@ -12,8 +12,10 @@ Slovy is one HTML file. Open it in a browser and play video from your computer. 
 - Seekbar with time display and keyboard shortcuts for skipping
 - Playback speed from 0.5x to 2.5x
 - Remembers where you stopped in each file and resumes from that point
-- Loads **SRT**, **VTT**, and **ASS/SSA** subtitles (ASS shows text only, without styling) Drag a subtitle file into the window to load it automatically
+- Loads **SRT**, **VTT**, and **ASS/SSA** subtitles (ASS shows text only, without styling)
+- Drag a subtitle file into the window to load it automatically
 - Subtitle size scales with the video height, so it looks consistent across browsers
+- Load several caption files at once and switch between them; captions are matched to videos with the same file name
 - Picture-in-Picture and fullscreen modes
 - Thai, English, and Portuguese (Brazil) UI, switched with the flag button at the top right (Thai by default)
 - 125% UI scale, and the font follows your browser's sans-serif setting
